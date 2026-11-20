@@ -49,7 +49,7 @@ Mobj = gen_schism_LSC2(Mobj, dep_edges, dep_nums, [4 5 3 5], 0.25);
 figure('Color', 'w')
 disp_schism_hgrid(Mobj, [1 0], 'EdgeAlpha', 0.05, 'LineWidth', 0.5);
 auto_center
-sect_info = def_schism_transect(Mobj, -1, 0.01);
+sect_info = def_schism_transect(Mobj, -1, 50);
 disp_schism_vgrid(Mobj, sect_info)
 
 write_schism_vgrid(Mobj);

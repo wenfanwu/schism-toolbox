@@ -74,12 +74,12 @@ lat_obc = Mobj.lat(obc_nodes);
 
 % Distance matrix from all points to all open boundary points.
 if strncmpi(Mobj.coord, 'geographic', 3)
-    dist_m = haversine_dist(lat1, lon1, lat2, lon2); % Haversine formula (m)
+    dist_km = haversine_dist(lat1, lon1, lat2, lon2); % Haversine formula (km)
 else
-    dist_m = hypot(lon1-lon2, lat1-lat2);
+    dist_km = hypot(lon1-lon2, lat1-lat2)/1000;   % km
 end
 
-dist_pts = min(dist_m, [], 2); 
+dist_pts = min(dist_km, [], 2); 
 nudge_factor = nf_max*(dist_pts - total_width)/(edge_width - total_width); % linear transition
 nudge_factor = min(nf_max, max(nudge_factor, 0)); 
 nudge_nodes = find(nudge_factor~=0);

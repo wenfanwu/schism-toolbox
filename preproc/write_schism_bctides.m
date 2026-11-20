@@ -1,15 +1,15 @@
 function write_schism_bctides(Mobj, TideForc, bc_flags)
 % Write the bctides.in file for SCHISM.
-% 
+%
 %% Syntax
 % write_schism_bctides(Mobj, TideForc, bc_flags)
 %
-%% Description 
+%% Description
 % write_schism_bctides(Mobj, TideForc, bc_flags) creates bctide.in file
 %
 %% Examples
 % tide_list = {'S2','M2','N2','K2', 'K1','P1','O1','Q1'};
-% TideForc = get_fes2014_tide(Mobj, tide_list);   
+% TideForc = get_fes2014_tide(Mobj, tide_list);
 % write_schism_bctides(Mobj, TideForc, [5 5 4 4])
 %
 %% Input Arguments
@@ -17,7 +17,7 @@ function write_schism_bctides(Mobj, TideForc, bc_flags)
 %       the datastruct containing mesh info.
 % TideForc - tidal forcing; datastruct
 %       the datastruct containing tidal forcing data, which can be obtained
-%       from the 'get_fes2014_tide.m' function. 
+%       from the 'get_fes2014_tide.m' function.
 % bc_flags - boundary condition flags; double
 %       the open boundary types specified for different tracers. bc_flags
 %       is of M*N, where M is the # of open boundaries. M can be 1 in any
@@ -28,13 +28,13 @@ function write_schism_bctides(Mobj, TideForc, bc_flags)
 %
 % required fields in TideForc:
 %       mandatory: tide_list; cutoff_depth (tide_list = {} means nTides=0, viz. no tidal forcing)
-%       nTides~=0: nodal_factor; eq_arg;  
+%       nTides~=0: nodal_factor; eq_arg;
 %
-%       elev_flag=2: const_elev;  
-%       elev_flag=[3,5]: elev_amp, elev_pha; 
+%       elev_flag=2: const_elev;
+%       elev_flag=[3,5]: elev_amp, elev_pha;
 %
-%       uv_flag=2: const_flow; 
-%       uv_flag=-4: nf_inflow; nf_outflow; 
+%       uv_flag=2: const_flow;
+%       uv_flag=-4: nf_inflow; nf_outflow;
 %       uv_flag=[3,5]: u_amp; v_amp; u_pha: v_pha
 %       uv_flag=-1: eta_mean; vn_mean (maxLev*nNodes_obc)
 %
@@ -53,7 +53,7 @@ function write_schism_bctides(Mobj, TideForc, bc_flags)
 % Created by Wenfan Wu, Virginia Institute of Marine Science in 2021.
 % Last Updated on 30 Nov 2024.
 % Email: wwu@vims.edu
-% 
+%
 % See also: add_nodal_factors and get_fes2014_tide
 
 %% Parse inputs
@@ -64,6 +64,7 @@ end
 if size(bc_flags,1)~=1 && size(bc_flags,1)~=Mobj.obc_counts
     error('the # of open boundary segments does not match bc_flags!')
 end
+
 if size(bc_flags, 2)<4
     error('the 2nd dimension of bc_flags cannot be less than 4!')
 end
@@ -80,6 +81,7 @@ for ii = 1:numel(field_list)
         error(['NaNs were found in the variable "', tide_var, '"'])
     end
 end
+
 %% Prepare tide info.
 tide_list = TideForc.tide_list;
 nTides = length(tide_list);
@@ -105,15 +107,14 @@ if nTides~=0
 
     nodal_factor = TideForc.nodal_factor;
     eq_arg = TideForc.eq_arg;
+    nodal_type = TideForc.nodal_type;
 end
-
 used_mods = check_tracer_module(Mobj);
-%% Write tide data
-head_line = datestr(now, 'mmm/dd/yyyy HH:MM:SS'); %#ok<TNOW1,DATST>
 
+%% Write tide data
 filepath = fullfile(Mobj.aimpath, 'bctides.in');
 fid = fopen(filepath,'w');
-fprintf(fid, [head_line, '\n']);
+fprintf(fid, '%d !0: static nodal factors; 1: dynamic nodal factors\n', nodal_type);  % type of nodal factors
 
 % earth tidal potential and cut-off depth
 fprintf(fid, '%d %d.  !# of tidal potential and cut-off depths\n', nTides, TideForc.cutoff_depth);
@@ -122,7 +123,12 @@ for iTide = 1:nTides
     % tidal constituent name
     fprintf(fid, [upper(tide_list{iTide}), '\n']);
     % tidal species # (0: declinational; 1: diurnal; 2: semi-diurnal), amplitude constants, angular frequency, nodal factor, earth equilibrium argument (in degrees);
-    fprintf(fid, '%d% 8.6f% 12.6e% 8.5f% 9.5f\n', tide_types(iTide), tide_amps(iTide), tide_freqs(iTide), nodal_factor(iTide), eq_arg(iTide));
+    switch nodal_type
+        case 0
+            fprintf(fid, '%d% 8.6f% 12.6e% 8.5f% 9.5f\n', tide_types(iTide), tide_amps(iTide), tide_freqs(iTide), nodal_factor(iTide), eq_arg(iTide));
+        case 1
+            fprintf(fid, '%d% 8.6f\n', tide_types(iTide), tide_amps(iTide));
+    end
 end
 
 % total # of tidal boundary forcing frequencies
@@ -132,17 +138,19 @@ for iTide = 1:nTides
     % tidal constituent name
     fprintf(fid, [upper(tide_list{iTide}), '\n']);
     % angular frequency (rad/s), nodal factor, earth equilibrium argument (in degrees) for constituent
-    fprintf(fid, '%13.6e% 8.5f% 9.5f\n', tide_freqs(iTide), nodal_factor(iTide), eq_arg(iTide));
+    if nodal_type==0
+        fprintf(fid, '%13.6e% 8.5f% 9.5f\n', tide_freqs(iTide), nodal_factor(iTide), eq_arg(iTide));
+    end
 end
 %% Write B.C for different boundary segments
 % # of open boundary segments
 fprintf(fid, [num2str(Mobj.obc_counts, '%d'), '  ! # of open boundary segments\n']);
 
 for iSeg = 1: Mobj.obc_counts
-    % # of nodes on the open boundary segment j (corresponding to hgrid.gr3), B.C. flags for elevation, velocity, 
-    % temperature, salinity, and (optionally) for each tracer module invoked (in the order of GEN, AGE, SED3D, EcoSim, ICM, CoSiNE, FIB, and TIMOR)   
+    % # of nodes on the open boundary segment j (corresponding to hgrid.gr3), B.C. flags for elevation, velocity,
+    % temperature, salinity, and (optionally) for each tracer module invoked (in the order of GEN, AGE, SED3D, EcoSim, ICM, CoSiNE, FIB, and TIMOR)
     fprintf(fid, [repmat('%d ', 1, size(bc_flags,2)+1), '! the #',num2str(iSeg), ' open boundary \n'],  Mobj.obc_lens(iSeg), bc_flags(iSeg,:));
-   
+
     elev_flag = bc_flags(iSeg,1);
     uv_flag = bc_flags(iSeg, 2);
     seg_nodes = Mobj.obc_nodes(1:Mobj.obc_lens(iSeg), iSeg);
@@ -150,12 +158,12 @@ for iSeg = 1: Mobj.obc_counts
     % ====================== Elevation PART ===========================
     switch elev_flag
         case 0
-             disp(['the elevation at boundary (#',num2str(iSeg),') is not specified'])
-        case 1 
+            disp(['the elevation at boundary (#',num2str(iSeg),') is not specified'])
+        case 1
             disp(['the elevation at boundary (#',num2str(iSeg),') is forced by elev.th (time history)'])
         case 2
             disp(['the elevation at boundary (#',num2str(iSeg),') is forced by a constant elevation'])
-            fprintf(fid, '%9.5f\n', TideForc.const_elev(iSeg)); 
+            fprintf(fid, '%9.5f\n', TideForc.const_elev(iSeg));
         case {3, 5}
             if elev_flag==3
                 disp(['the elevation at boundary (#',num2str(iSeg),') is forced by tidal elevation'])
@@ -206,7 +214,7 @@ for iSeg = 1: Mobj.obc_counts
                     end
                 end
             else
-               error('tidal velocity data is not found!')
+                error('tidal velocity data is not found!')
             end
         case 4
             disp(['the velocity at boundary (#',num2str(iSeg),') is forced by uv3D.th.nc (without nudging)'])
@@ -247,7 +255,7 @@ used_mods = {};
 for iMod = 1:8
     tracer_mod_name = tracer_mod_list{iMod};
     if strcmpi(Mobj.(['use_', tracer_mod_name]), 'yes')
-        used_mods = [used_mods; tracer_mod_name]; %#ok<AGROW> 
+        used_mods = [used_mods; tracer_mod_name]; %#ok<AGROW>
     end
 end
 end
@@ -283,7 +291,7 @@ switch mod_flag
         disp([tracer_mod_name, ' at boundary (#', num2str(iSeg),') is forced by *.th'])
         fprintf(fid, [repmat('%3.2f ', 1, size(nf_mod,2)), '\n'], nf_mod(iSeg,:));  % nudging factor (between 0 and 1 with 1 being strongest nudging) for inflow
     case 2
-        
+
         disp([tracer_mod_name, ' at boundary (#', num2str(iSeg),') is forced by a constant value'])
         fprintf(fid, [repmat('%5.3f ', 1, size(const_mod,2)), '\n'], const_mod(iSeg,:));
     case 3
@@ -362,7 +370,7 @@ end
 % is negligible in shallow water. To include all depths in calculation, set
 % a negative depth like -100.
 
-% ELEV, VEL, TEM, SAL, GEN, AGE, SED3D, EcoSim, ICM, CoSiNE, FIB, and TIMOR 
+% ELEV, VEL, TEM, SAL, GEN, AGE, SED3D, EcoSim, ICM, CoSiNE, FIB, and TIMOR
 
 % tide_pool = {'S2','M2','N2','K2', 'K1','P1','O1','Q1'};
 % tide_types = [2 2 2 2 1 1 1 1];

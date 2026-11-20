@@ -135,7 +135,7 @@ Mobj = gen_schism_LSC2(Mobj, dep_edges, dep_nums, [4 5 3 5], 0.25);
 figure('Color', 'w')
 disp_schism_hgrid(Mobj, [1 0], 'EdgeAlpha', 0.05, 'LineWidth', 0.5);
 auto_center
-sect_info = def_schism_transect(Mobj, -1, 0.01);
+sect_info = def_schism_transect(Mobj, -1, 50);
 
 % display the vertical layers on your selected transect
 disp_schism_vgrid(Mobj, sect_info)
@@ -144,7 +144,7 @@ disp_schism_vgrid(Mobj, sect_info)
 write_schism_vgrid(Mobj, 'v5.10');
 ```
 
-> Draw a line on the map and press **ENTER**, this part will visualize the vertical layers of selected transect. 
+> Draw a line on the map and press **ENTER** to fine-tune, then **ENTER** again to finish. This part will visualize the selected transect. 
 > 
 > The format of vgrid.in has changed since v5.10, and thus you need to specify the version number here (v5.10 or v5.9). v5.10 is the default.
 > 
@@ -302,9 +302,10 @@ tideList = {'S2','M2','N2','K2','K1','P1','O1','Q1'};
 obc_bnds = 1:Mobj.obc_counts;
 TideForc = get_fes2014_tide(Mobj, tideList, obc_bnds);   
 
-TideForc.cutoff_depth = 10;
-TideForc.nf_temp = 0.8;
-TideForc.nf_salt = 0.8;
+TideForc.nodal_type = 0;    % 0: static nodal factors; 1: dynamic nodal factors
+TideForc.cutoff_depth = 10;  % cut-off depth (m)
+TideForc.nf_temp = 0.8;    % nudging factor for temp
+TideForc.nf_salt = 0.8;   % nudging factor for salt
 
 bc_flags = [5 5 4 4];
 write_schism_bctides(Mobj, TideForc, bc_flags)

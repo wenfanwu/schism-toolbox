@@ -41,7 +41,7 @@ title('Locally refined mesh grid for the Columbia River Estuary')
 figure('Color', 'w')
 disp_schism_hgrid(Mobj, [1 0], 'EdgeAlpha', 0.05, 'LineWidth', 0.5);
 auto_center
-sect_info = def_schism_transect(Mobj, -1, 0.01);
+sect_info = def_schism_transect(Mobj, -1, 50);
 
 disp_schism_vgrid(Mobj, sect_info)
 
@@ -53,6 +53,7 @@ tideList = {'S2','M2','N2','K2', 'K1','P1','O1','Q1'};
 obc_bnds = 1; % only the first open boundary has tidal forcing.
 TideForc = get_fes2014_tide(Mobj, tideList, obc_bnds);   
 
+TideForc.nodal_type = 0;
 TideForc.cutoff_depth = 30;
 TideForc.nf_temp = [0.8 0.6 0.6 0.6];
 TideForc.nf_salt = [0.8 0.6 0.6 0.6];
