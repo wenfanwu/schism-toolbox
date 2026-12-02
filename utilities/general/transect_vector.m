@@ -1,4 +1,4 @@
-function [tvec, nvec] = transect_vector(x, y, side)
+function [tvec, nvec] = transect_vector(x, y, side, coord)
 % Compute tangent and normal unit vectors along a transect
 %
 %% Syntax
@@ -8,10 +8,11 @@ function [tvec, nvec] = transect_vector(x, y, side)
 %% Description
 % [tvec, nvec] = transect_vector(x, y) computes the tangent/normal unit vector
 % [tvec, nvec] = transect_vector(x, y, side) defines the positve normal direction (lef/right)
+% [tvec, nvec] = transect_vector(x, y, side, coord) specifies the coordinate system
 %
 %% Example
 % x = (0:0.2:10)'; y = sin(x);
-% [tvec, nvec] = transect_vector(x, y, 'left');
+% [tvec, nvec] = transect_vector(x, y, 'left', 'geographic');
 % 
 % figure
 % plot(x, y, 'LineWidth', 3, 'Marker', '.', 'Color', 'g')
@@ -28,6 +29,8 @@ function [tvec, nvec] = transect_vector(x, y, side)
 % side - positive normal direction; char
 %       viewing from the first point towards the last, left/right defines
 %       the positive normal direction; Default: side = 'left'. 
+% coord - coordinate system
+%      the coordinate system (geographic/cartesian).
 % 
 %% Output Arguments
 % tvec - tangent unit vector; numeric
@@ -44,26 +47,38 @@ function [tvec, nvec] = transect_vector(x, y, side)
 %
 %% Author Info
 % Created by Wenfan Wu, Virginia Institute of Marine Science in 2025.
-% Last Updated on 23 Sep 2025.
+% Last Updated on 1 Dec 2026.
 % Email: wwu@vims.edu
 %
 % See also: def_schism_transect
 
 %% Parse inputs
 if nargin < 3; side = 'left'; end
+if nargin < 4; coord = 'geographic'; end
+
+x = x(:); y = y(:);
+assert(numel(x)==numel(y) && numel(x)>=2, 'At least two transect points are required.');
 
 %% Tangent vectors (the same length as x,y)
-dx = gradient(x(:)); 
-dy = gradient(y(:));
+if strncmpi(coord,'geographic',3)
+    R = 6371000;
+    dx = R*cosd(y).*gradient(unwrap(deg2rad(x)));
+    dy = R*gradient(deg2rad(y));
+else
+    dx = gradient(x);
+    dy = gradient(y);
+end
 tvec = [dx dy];
 tvec = tvec ./ max(hypot(tvec(:,1), tvec(:,2)), eps);   % normalize
 
 %% Normal vectors (rotate tangent by ±90 degrees)
-switch side
+switch lower(side)
     case 'left'   % left normal = [-ty, tx]
         nvec = [-tvec(:,2), tvec(:,1)];
     case 'right'  % right normal = [ty, -tx]
         nvec = [ tvec(:,2),-tvec(:,1)];
+    otherwise
+        error('Unknown normal direction.');
 end
 
 end

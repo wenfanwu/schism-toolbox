@@ -184,7 +184,7 @@ for m=1:m_vqs
 end
 
 % Read in hgrid
-i34 = 3*ones(ne,1);
+i34 = Mobj.i34(:);
 elnode = Mobj.tri';
 eta2=etal*ones(np,1);
 

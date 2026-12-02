@@ -69,7 +69,7 @@ for iVar = 1:nVars
     end
 
     % =========== Interpolate the data vertically ===========
-    depRaw = abs(D.Depth); depRaw = depRaw-min(depRaw);  % avoid nan values at 0-m layer
+    depRaw = abs(D.Depth);
     depBnd = abs(Mobj.depLayers(:, D.Nodes));
     switch lower(varName)
         case 'ssh'

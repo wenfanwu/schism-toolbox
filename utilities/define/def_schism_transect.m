@@ -78,14 +78,14 @@ switch mtype
         elseif sign(N) < 1 % latitude-ascending order
             [y_pts, ind] = sort(y_pts, 'ascend'); x_pts = x_pts(ind);
         end
-        idx_pts = arrayfun(@(x) geomin(Mobj.lon, Mobj.lat, x_pts(x), y_pts(x)), 1:nps);
+        idx_pts = arrayfun(@(x) geomin(Mobj.lon, Mobj.lat, x_pts(x), y_pts(x),1,Mobj.coord), 1:nps);
 
     case 1 %  straight line (points are on the node center)
         disp('Draw a line on the map (press ENTER to end)')
         h = drawline; pause;
         x_ept = h.Position(:,1)'; y_ept = h.Position(:,2)';  % endpoints
         x_roi = interp1(1:2, x_ept, linspace(1,2,N)); y_roi = interp1(1:2, y_ept, linspace(1,2,N));  % refine the transect points
-        idx_pts = unique(geomin(Mobj.lon, Mobj.lat, x_roi, y_roi), 'stable');      % find the nearest nodes
+        idx_pts = unique(geomin(Mobj.lon, Mobj.lat, x_roi, y_roi,1,Mobj.coord), 'stable');      % find the nearest nodes
         x_pts = Mobj.lon(idx_pts); y_pts = Mobj.lat(idx_pts);
         close gcf
 
@@ -111,9 +111,9 @@ switch mtype
             y_seg = interp1(1:2, y_ept(s:s+1), linspace(1,2,Ns(s)));
             x_roi = [x_roi; x_seg(:)]; y_roi = [y_roi; y_seg(:)]; %#ok<AGROW>
         end
-        [~, ia, ~] = unique(hypot(x_roi, y_roi), 'stable');  % remove duplicate points
+        [~, ia] = unique([x_roi(:), y_roi(:)], 'rows', 'stable'); % remove duplicate points
         x_roi = x_roi(ia); y_roi = y_roi(ia);
-        idx_pts = unique(geomin(Mobj.lon, Mobj.lat, x_roi, y_roi), 'stable');
+        idx_pts = unique(geomin(Mobj.lon, Mobj.lat, x_roi, y_roi, 1, Mobj.coord), 'stable');
         x_pts = Mobj.lon(idx_pts); y_pts = Mobj.lat(idx_pts);  % find the nearest nodes
         close gcf; clear h
 
@@ -165,7 +165,7 @@ end
 dist_pts = [0; cumsum(dist_seg)];  % along-transect distance
 
 %% Along-tranect Tangent & Normal vectors
-[tvec, nvec] = transect_vector(x_pts, y_pts, 'left');
+[tvec, nvec] = transect_vector(x_pts, y_pts, 'left', Mobj.coord);
 
 %% Store the transect info
 sect_info.lon = x_pts(:);

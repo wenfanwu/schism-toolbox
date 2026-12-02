@@ -7,7 +7,7 @@ function varNew = convert_schism_var(Mobj, varRaw, conv_str)
 %% Description
 % varNew = convert_schism_var(Mobj, varRaw, conv_str)
 %
-%% Examples 
+%% Examples
 % varRaw = Mobj.depth;
 % varNew = convert_schism_var(Mobj, varRaw, 'node2elem');
 %
@@ -23,8 +23,8 @@ function varNew = convert_schism_var(Mobj, varRaw, conv_str)
 %       2) 'elem2node': interpolate from elements to nodes
 %       3) 'node2edge': interpolate from nodes to edges/sides
 %       4) 'edge2node': interpolate from edges to nodes
-%       5) 'elem2edge': interpolate from elements to edges (not work yet)
-%       6) 'edge2elem': interpolate from edges to elements (not work yet)
+%       5) 'elem2edge': interpolate from elements to edges
+%       6) 'edge2elem': interpolate from edges to elements
 %
 %% Output Arguments
 % varNew - new variable data; double
@@ -34,11 +34,11 @@ function varNew = convert_schism_var(Mobj, varRaw, conv_str)
 % The function was generated with the help of ChatGPT
 %
 %% Author Info
-% Created by Wenfan Wu, Virginia Institute of Marine Science in 2024. 
-% Last Updated on 11 Nov 2024. 
+% Created by Wenfan Wu, Virginia Institute of Marine Science in 2024.
+% Last Updated on 11 Nov 2024.
 % Email: wwu@vims.edu
-% 
-% See also: 
+%
+% See also:
 
 %% Parse inputs
 switch lower(conv_str)
@@ -47,16 +47,32 @@ switch lower(conv_str)
         varNew(Mobj.i34==3) = mean(varRaw(Mobj.tri(Mobj.i34==3, 1:3)), 2, 'omitnan');
         varNew(Mobj.i34==4) = mean(varRaw(Mobj.tri(Mobj.i34==4, 1:4)), 2, 'omitnan');
 
-    case 'elem2node'  % Area-weighted average on the surrounding elements
-        varTmp = repmat(varRaw(:), [1 4]);
-        area = calc_schism_area(Mobj);
-        A = repmat(area(:), [1 4]);
-        tri = Mobj.tri; tri(isnan(tri)) = Mobj.nNodes+1; % temporally add a node
+    case 'elem2node'   % Surface integral conservative
+        tri = Mobj.tri;
+        % Element area
+        Ae = calc_schism_area(Mobj); Ae = Ae(:);
 
-        varNew = accumarray(tri(:), varTmp(:).*A(:), [], @sum);
-        total_weight = accumarray(tri(:), A(:), [], @sum);
-        varNew = varNew./total_weight; varNew(end) = [];
-        
+        % Number of vertices per element
+        i34 = sum(~isnan(tri), 2);
+
+        % Element-to-node area contribution
+        W = repmat(Ae./i34, 1, size(tri,2));
+
+        % Element variables
+        V = repmat(varRaw(:), 1, size(tri,2));
+
+        % Valid connectivity
+        valid = ~isnan(tri);
+
+        % Nodal control area
+        An = accumarray(tri(valid), W(valid), [Mobj.nNodes, 1], @sum, 0);
+
+        % Nodal mass
+        Mn = accumarray(tri(valid), W(valid).*V(valid), [Mobj.nNodes, 1], @sum, 0);
+
+        % Nodal concentration
+        varNew = Mn./An; varNew(An == 0) = NaN;
+
     case {'node2side', 'node2edge'}  % Arithmetic mean at two endpoints
         varNew = mean(varRaw(Mobj.edg), 2, 'omitnan');
 
@@ -69,11 +85,31 @@ switch lower(conv_str)
         total_weight = accumarray(Mobj.edg(:), L(:), [], @sum);
         varNew = varNew./total_weight;
 
-    case {'elem2side', 'elem2edge'}
-        error('not work yet!')
-        
-    case {'side2elem', 'edge2elem'}
-        error('not work yet!')
+    case {'elem2side', 'elem2edge'}   
+        Ae = calc_schism_area(Mobj);
+        [~, ~, tri_edg] = calc_schism_edge(Mobj); i34 = Mobj.i34(:);
+
+        W = repmat(Ae(:)./i34, 1, 4); V = repmat(varRaw(:), 1, 4);
+        valid = ~isnan(tri_edg); nEdges = size(Mobj.edg, 1);
+
+        As = accumarray( tri_edg(valid), W(valid), [nEdges, 1], @sum, 0);
+        Ms = accumarray(tri_edg(valid), W(valid).*V(valid), [nEdges, 1], @sum, 0);
+        varNew = Ms./As; varNew(As == 0) = NaN;
+
+    case {'side2elem', 'edge2elem'}  % Arithmetic mean
+        [~, ~, tri_edg] = calc_schism_edge(Mobj);
+        varRaw = varRaw(:);
+
+        varNew = nan(Mobj.nElems, 1);
+        for m = [3 4]
+            idx = Mobj.i34 == m;
+            edg = tri_edg(idx, 1:m);
+
+            V = reshape(varRaw(edg), size(edg));
+            varNew(idx) = mean(V, 2);
+        end
+    otherwise
+        error('Unknown conversion method: %s', conv_str);
 end
 
 end

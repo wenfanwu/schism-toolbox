@@ -39,70 +39,100 @@ function [Fx, Fy, Fxy] = calc_schism_grad(Mobj, F, grd_ctr)
 %
 %% Author Info
 % Created by Wenfan Wu, Virginia Institute of Marine Science in 2024.
-% Last Updated on 8 Jun 2025.
+% Last Updated on 1 Dec 2026.
 % Email: wwu@vims.edu
 %
 % See also: calc_schism_area
 
 %% Parse inputs
-if strncmpi(Mobj.coord, 'geographic', 3)
-    ctype = 1; % coordinate type
-else
-    ctype = 0;
-end
+if nargin < 3; grd_ctr = 'node'; end
 
-if nargin<3
-    grd_ctr = 'node'; 
-end
-
-if ctype == 1
-    R = 6371000; % earth radius
-    lat_rad = (Mobj.lat*2*pi)/360;
-    lon_rad = (Mobj.lon*2*pi)/360;
-
-    % convert from lat/lon to distance (m)
-    X = R * cos(lat_rad) .* lon_rad;
-    Y = R * lat_rad;
-else
-    X = Mobj.lon;
-    Y = Mobj.lat;
-end
-%% Calculation
-[A, ~, A4] = calc_schism_area(Mobj);
+%% Prepare grid information
 i34 = Mobj.i34; F = F(:);
 
-tri = Mobj.tri; tri(Mobj.i34==3, 4) = tri(Mobj.i34==3, 2);
+tri = Mobj.tri; 
+tri(Mobj.i34==3, 4) = tri(Mobj.i34==3, 2);
+assert(numel(F)==Mobj.nNodes, 'F must be defined at node centers.');
+
+X = reshape(Mobj.lon(tri), size(tri));
+Y = reshape(Mobj.lat(tri), size(tri));
+
+% Convert to local Cartesian coordinates
+if strncmpi(Mobj.coord, 'geographic', 3)
+    R = 6371000;
+    dlon = mod(X-X(:,1)+180,360)-180;
+    X = R*deg2rad(dlon).*cosd(Mobj.latc(:));
+    Y = R*deg2rad(Y-Y(:,1));
+else
+    X = X-X(:,1);
+    Y = Y-Y(:,1);
+end
+
+%% Calculation
 v1 = F(tri(:,1)); v2 = F(tri(:,2)); v3 = F(tri(:,3)); v4 = F(tri(:,4));
-x1 = X(tri(:,1)); x2 = X(tri(:,2)); x3 = X(tri(:,3)); x4 = X(tri(:,4));
-y1 = Y(tri(:,1)); y2 = Y(tri(:,2)); y3 = Y(tri(:,3)); y4 = Y(tri(:,4));
+x2 = X(:,2); x3 = X(:,3); x4 = X(:,4);
+y2 = Y(:,2); y3 = Y(:,3); y4 = Y(:,4);
 
-Fx = nan(Mobj.nElems,1); Fy = nan(Mobj.nElems,1);
+% Variable differences
+dv2 = v2-v1; dv3 = v3-v1; dv4 = v4-v1;
 
-% for triangular cells
-sx1 = v1.*(y2-y3)+v2.*(y3-y1)+v3.*(y1-y2);
-sy1 = (x3-x2).*v1+(x1-x3).*v2+(x2-x1).*v3;
-Fx(i34==3) = sx1(i34==3)./(2*A(i34==3));
-Fy(i34==3) = sy1(i34==3)./(2*A(i34==3));
+Fx = nan(Mobj.nElems,1);
+Fy = nan(Mobj.nElems,1);
 
-% for quad cells
-sx2 = v1.*(y3-y4)+v3.*(y4-y1)+v4.*(y1-y3);
-sy2 = (x4-x3).*v1+(x1-x4).*v3+(x3-x1).*v4;
+% Triangle 1: nodes 1, 2, 3
+A1 = x2.*y3-x3.*y2;
+sx1 = dv2.*y3-dv3.*y2;
+sy1 = x2.*dv3-x3.*dv2;
 
-% calculation on elements (most accurate)
-Fx(i34==4) = (sx1(i34==4)./(2*A4(:,1)) + sx2(i34==4)./(2*A4(:,2)))/2;
-Fy(i34==4) = (sy1(i34==4)./(2*A4(:,1)) + sy2(i34==4)./(2*A4(:,2)))/2;
-Fxy = hypot(Fx, Fy);
+% Triangle 2: nodes 1, 3, 4
+A2 = x3.*y4-x4.*y3;
+sx2 = dv3.*y4-dv4.*y3;
+sy2 = x3.*dv4-x4.*dv3;
 
-% convert onto node/side centers
+% For triangular cells
+idx = i34==3 & A1~=0;
+
+Fx(idx) = sx1(idx)./A1(idx);
+Fy(idx) = sy1(idx)./A1(idx);
+
+% For quadrangular cells (Area-weighted average of the two triangles)
+idx = i34==4 & A1.*A2>0;
+
+Fx(idx) = (sx1(idx)+sx2(idx))./(A1(idx)+A2(idx));
+Fy(idx) = (sy1(idx)+sy2(idx))./(A1(idx)+A2(idx));
+
+% Check invalid elements
+if any(~isfinite(Fx) | ~isfinite(Fy))
+    warning('Invalid gradient detected in some elements.');
+end
+
+%% Convert onto node/side centers
 switch lower(grd_ctr(1:4))
     case 'node'
         Fx = convert_schism_var(Mobj, Fx, 'elem2node');
         Fy = convert_schism_var(Mobj, Fy, 'elem2node');
-        Fxy = convert_schism_var(Mobj, Fxy, 'elem2node');
-    case {'edge', 'side'}  % not work yet
+
+    case {'edge', 'side'}
         Fx = convert_schism_var(Mobj, Fx, 'elem2edge');
         Fy = convert_schism_var(Mobj, Fy, 'elem2edge');
-        Fxy = convert_schism_var(Mobj, Fxy, 'elem2edge');
+
+    case 'elem'
+        % Keep gradients at element centers
+
+    otherwise
+        error('Unknown grid center: %s', grd_ctr);
 end
 
+% Magnitude of the gradient
+Fxy = hypot(Fx, Fy);
+
 end
+
+% Debug
+% Mobj.coord = 'Cartesian';
+% F = 2*Mobj.lon(:)+3*Mobj.lat(:)+100;
+% [Fx,Fy,Fxy] = calc_schism_grad(Mobj,F);
+% 
+% fprintf('Fx error: %.4e\n', max(abs(Fx-2)));
+% fprintf('Fy error: %.4e\n', max(abs(Fy-3)));
+% fprintf('Fxy error: %.4e\n', max(abs(Fxy-sqrt(13))));

@@ -19,7 +19,7 @@ function skn = calc_schism_skew(Mobj, mtype)
 % Mobj - mesh object; datastruct
 %       a datastruct containing the mesh info.
 % mtype - method type; double
-%       the method type determing the skewness definition method. Default:
+%       the method type determining the skewness definition method. Default:
 %       mtype = 1; Three methods are provided for skewness calculation. 
 %       1) the deviation to equilateral-triangle/rectangle
 %               skn ranges in 0-1, with lower values meaning higher quality
@@ -34,7 +34,7 @@ function skn = calc_schism_skew(Mobj, mtype)
 %
 %% Author Info
 % Created by Wenfan Wu, Virginia Institute of Marine Science in 2024.
-% Last Updated on 24 Nov 2024.
+% Last updated on 24 Nov 2024.
 % Email: wwu@vims.edu
 %
 % See also: calc_schism_angles
@@ -49,8 +49,9 @@ switch mtype
         angles = calc_schism_angles(Mobj);
         i34 = Mobj.i34;
         skn = nan(Mobj.nElems,1);
-        skn(i34==3) = sqrt(sum((angles(i34==3)/60-1).^2, 2, 'omitnan')./3);
-        skn(i34==4) = sqrt(sum((angles(i34==4)/90-1).^2, 2, 'omitnan')./4);
+        skn(i34==3) = sqrt(mean((angles(i34==3,1:3)/60-1).^2, 2));
+        skn(i34==4) = sqrt(mean((angles(i34==4,1:4)/90-1).^2, 2));
+
         % normalized to 0-1 (by dividing the theoretical max. value)
         skn(i34==3) = skn(i34==3)/sqrt(2);
         skn(i34==4) = skn(i34==4)/sqrt(3);

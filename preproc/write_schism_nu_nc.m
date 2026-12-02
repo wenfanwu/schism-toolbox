@@ -96,7 +96,7 @@ D.map_to_global_node = NdgCnd(ind_var).Nodes;
 % Fill NaNs with junk values
 n_nans = numel(find(isnan(D.tracer_concentration)));
 if n_nans~=0
-    warning on; warning([num2str(n_nums), ' NaNs have been filled with junk values'])
+    warning on; warning([num2str(n_nans), ' NaNs have been filled with junk values'])
     D.tracer_concentration(isnan(D.tracer_concentration)) = -9999; % Junk values, will not be nudged by SCHISM.
 end
 

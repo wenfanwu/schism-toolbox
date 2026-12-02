@@ -29,7 +29,7 @@ function varTri = interp_deps(depRaw, varRaw, depTri)
 % See also: interp_tri
 
 %% Parse inputs
-depRaw = abs(depRaw); depRaw = depRaw-min(depRaw);  % avoid nan values at 0-m layer
+depRaw = abs(depRaw); depRaw(1) = 0;  % avoid nan values at 0-m layer
 depTri = fillmissing(abs(depTri), 'previous', 1, 'EndValues', 'previous');
 
 [nz, nps] = size(depTri);  % nz*nps

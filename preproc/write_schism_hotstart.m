@@ -25,7 +25,7 @@ function hotstart = write_schism_hotstart(Mobj, InitCnd, start_time)
 % 
 %% Author Info
 % Created by Wenfan Wu, Virginia Institute of Marine Science in 2021. 
-% Last Updated on 23 Jun 2025. 
+% Last Updated on 1 Dec 2026. 
 % Email: wwu@vims.edu
 % 
 % See also: write_schism_gr3
@@ -62,7 +62,8 @@ ind_mods(1:2) = [];  % the index of tracer modules (without temp & salt)
 
 idx = 2; % at least two tracers (temp & salt)
 for ii = ind_mods(:)'
-    tracer_list = Mobj.tracer_sheet(3:end, ii);
+    ntrs = Mobj.tracer_counts(ii);
+    tracer_list = Mobj.tracer_sheet(3:2+ntrs,ii);
     ind_tracers = find(~cellfun(@isempty, tracer_list));
     for jj = ind_tracers(:)'
         idx = idx+1;
@@ -205,7 +206,9 @@ end
 if strcmpi(Mobj.use_cosine, 'yes')
     ndelay = Mobj.ndelay;  % ndelay in the cosine.nml
 
-    ind_cos = [7 10 8 9];  % bug
+    offset = sum(Mobj.tracer_counts(1:7));
+    ind_cos = offset + [5 8 6 7];
+
     hotstart.COS_sS2 = squeeze(hotstart.tr_el(ind_cos(1), :,:));
     hotstart.COS_sDN = squeeze(hotstart.tr_el(ind_cos(2), :,:));
     hotstart.COS_sZ1 = squeeze(hotstart.tr_el(ind_cos(3), :,:));

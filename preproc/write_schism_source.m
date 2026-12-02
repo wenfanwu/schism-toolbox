@@ -26,7 +26,7 @@ function write_schism_source(Mobj, D, tracer_list)
 %
 %% Author Info
 % Created by Wenfan Wu, Virginia Institute of Marine Science in 2021.
-% Last Updated on 27 Nov 2024
+% Last Updated on 1 Dec 2026
 % Email: wwu@vims.edu
 % 
 % See also: write_schism_source_nc
@@ -35,6 +35,8 @@ function write_schism_source(Mobj, D, tracer_list)
 if nargin < 3
     tracer_list = {'temp', 'salt'}; 
 end
+assert(all(D.vsource.flow(:) >= 0), 'Source flows must be nonnegative.');
+assert(all(D.vsink.flow(:) <= 0), 'Sink flows must be nonpositive.');
 
 n_src = numel(D.source_elems);
 n_snk = numel(D.sink_elems);
@@ -63,8 +65,8 @@ end
 fclose(fid);
 
 %% vsource.th & vsink.th
-write_schism_th(Mobj, 'vsource', abs(D.vsource.flow), D.vsource.time)
-write_schism_th(Mobj, 'vsink', abs(D.vsink.flow), D.vsink.time)
+write_schism_th(Mobj, 'vsource', D.vsource.flow, D.vsource.time)
+write_schism_th(Mobj, 'vsink', D.vsink.flow, D.vsink.time)
 
 %% msource.th
 nTracers = numel(tracer_list);

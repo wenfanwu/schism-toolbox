@@ -85,6 +85,7 @@ end
 %% Prepare tide info.
 tide_list = TideForc.tide_list;
 nTides = length(tide_list);
+nodal_type = TideForc.nodal_type;
 
 if nTides~=0
     load('tide_fac_constants.mat', 'const');
@@ -107,7 +108,6 @@ if nTides~=0
 
     nodal_factor = TideForc.nodal_factor;
     eq_arg = TideForc.eq_arg;
-    nodal_type = TideForc.nodal_type;
 end
 used_mods = check_tracer_module(Mobj);
 

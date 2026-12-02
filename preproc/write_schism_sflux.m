@@ -180,7 +180,7 @@ for iFile = 1:nFiles
         nccreate(filepath,'vwind','Dimensions',{'nx_grid', nLons, 'ny_grid', nLats, 'time', nTimes},'Datatype', dtype,'Format', nc_fmt)
         ncwriteatt(filepath,'vwind','long_name','Surface Northward Air Velocity (10m AGL)');
         ncwriteatt(filepath,'vwind','standard_name','northward_wind');
-        ncwriteatt(filepath,'uwind','units','m/s');
+        ncwriteatt(filepath,'vwind','units','m/s');
         ncwrite(filepath,'vwind', AtmForc.vwind(:,:,beg_ind:end_ind));
         
         nccreate(filepath,'prmsl','Dimensions',{'nx_grid', nLons, 'ny_grid', nLats, 'time', nTimes},'Datatype', dtype,'Format', nc_fmt)

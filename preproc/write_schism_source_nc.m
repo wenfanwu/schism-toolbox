@@ -23,7 +23,7 @@ function write_schism_source_nc(Mobj, D, tracer_list)
 %
 %% Author Info
 % Created by Wenfan Wu, Virginia Institute of Marine Science in 2021.
-% Last Updated on 6 May 2025.
+% Last Updated on 1 Dec 2026.
 % Email: wwu@vims.edu
 % 
 % See also: add_river_inputs and prep_river_source
@@ -67,7 +67,7 @@ for ii = 1:length(tracer_list)
 end
 msource = permute(msource, [2 3 1]);  % nsources * ntracers * ntimes
 vsource = D.vsource.runoff';
-vsink = D.vsink.runoff(:,1)';
+vsink = D.vsink.runoff.';
 
 %% Begin to write (source.nc )
 filepath = fullfile(Mobj.aimpath, 'source.nc');
